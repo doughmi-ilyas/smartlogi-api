@@ -2,15 +2,20 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, Query
 
-from app.core.pagination import Page
+from app.auth.models import GESTIONNAIRE
+from app.dependencies.auth import require_roles
 from app.dependencies.common import get_zone_service
-from app.zones.schemas import ZoneCreate, ZoneRead, ZoneUpdate
+from app.zones.schemas import ZoneCreate, ZonePage, ZoneRead, ZoneUpdate
 from app.zones.service import ZoneService
 
-router = APIRouter(prefix="/zones", tags=["Zones"])
+router = APIRouter(
+    prefix="/zones",
+    tags=["Zones"],
+    dependencies=[Depends(require_roles(GESTIONNAIRE))],
+)
 
 
-@router.get("/", response_model=Page[ZoneRead])
+@router.get("/", response_model=ZonePage)
 def get_all_zones(
     page: int = Query(1, ge=1),
     size: int = Query(10, ge=1, le=100),
