@@ -19,3 +19,10 @@ class RecipientUpdate(BaseModel):
 
 class RecipientRead(RecipientCreate):
     id: int
+
+
+class RecipientPage(BaseModel):
+    items: list[RecipientRead]
+    total: int
+    page: int
+    size: int
