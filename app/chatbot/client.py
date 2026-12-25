@@ -18,8 +18,6 @@ status with the parcel id. If you do not know, say so and suggest contacting Sma
 
 
 class ChatbotClient:
-    """Calls the deployed model through its REST API with httpx."""
-
     def ask(self, question: str) -> dict:
         response = httpx.post(
             settings.chatbot_api_url,
@@ -35,7 +33,6 @@ class ChatbotClient:
                 "system": SYSTEM_PROMPT,
                 "messages": [{"role": "user", "content": question}],
                 "output_config": {"effort": "low"},
-                # if the model declines, the API retries on a fallback model
                 "fallbacks": "default",
             },
             timeout=settings.chatbot_timeout,
