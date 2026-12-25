@@ -18,8 +18,6 @@ class ParcelCreate(BaseModel):
 
 
 class ParcelUpdate(BaseModel):
-    """Correct wrong information. The status is changed with PATCH /parcels/{id}/status."""
-
     description: str | None = None
     weight: float | None = Field(default=None, gt=0)
     priority: ParcelPriority | None = None
@@ -50,3 +48,16 @@ class ParcelRead(BaseModel):
     recipient_id: int | None
     zone_id: int | None
     created_at: datetime
+
+
+class PublicParcelStatus(BaseModel):
+    status: str
+    last_update: datetime
+    destination_city: str
+
+
+class ParcelPage(BaseModel):
+    items: list[ParcelRead]
+    total: int
+    page: int
+    size: int
