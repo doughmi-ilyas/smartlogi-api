@@ -13,7 +13,10 @@ class Settings(BaseSettings):
     postgres_host: str = "localhost"
     postgres_port: int = 5432
 
-    # chatbot (support model already deployed behind a REST API)
+    jwt_secret_key: str
+    jwt_algorithm: str = "HS256"
+    access_token_expire_minutes: int = 30
+
     chatbot_api_url: str = "https://api.anthropic.com/v1/messages"
     chatbot_api_key: str = ""
     chatbot_model: str = "claude-opus-5-5"
