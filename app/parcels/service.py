@@ -1,7 +1,7 @@
 import logging
 
-from app.core.exceptions import BusinessError, NotFoundError
-from app.core.pagination import Page
+from app.auth.models import CLIENT_EXPEDITEUR, LIVREUR, User
+from app.core.exceptions import BusinessError, ForbiddenError, NotFoundError
 from app.couriers.repository import CourierRepository
 from app.history.mapper import to_history_read
 from app.history.repository import HistoryRepository
@@ -12,9 +12,11 @@ from app.parcels.repository import ParcelRepository
 from app.parcels.schemas import (
     ParcelAssign,
     ParcelCreate,
+    ParcelPage,
     ParcelRead,
     ParcelStatusUpdate,
     ParcelUpdate,
+    PublicParcelStatus,
 )
 
 logger = logging.getLogger(__name__)
@@ -37,16 +39,39 @@ class ParcelService:
             raise NotFoundError("Parcel", parcel_id)
         return parcel
 
-    def get_all_parcels(self, page: int, size: int, filters: dict, search: str | None, sort_by: str, order: str) -> Page[ParcelRead]:
+    def _check_owner(self, parcel: Parcel, user: User) -> None:
+        if user.role == LIVREUR and parcel.courier_id != user.courier_id:
+            raise ForbiddenError("This parcel is not assigned to you")
+        if user.role == CLIENT_EXPEDITEUR and parcel.client_id != user.client_id:
+            raise ForbiddenError("This parcel is not yours")
+
+    def get_all_parcels(self, page: int, size: int, filters: dict, search: str | None, sort_by: str, order: str, user: User) -> ParcelPage:
+        if user.role == LIVREUR:
+            filters["courier_id"] = user.courier_id
+        if user.role == CLIENT_EXPEDITEUR:
+            filters["client_id"] = user.client_id
         items, total = self.repository.get_all(page, size, filters, search, sort_by, order)
-        return Page(items=[to_parcel_read(p) for p in items], total=total, page=page, size=size)
+        return ParcelPage(items=[to_parcel_read(p) for p in items], total=total, page=page, size=size)
 
-    def get_parcel_by_id(self, parcel_id: int) -> ParcelRead:
-        return to_parcel_read(self._get_or_404(parcel_id))
+    def get_parcel_by_id(self, parcel_id: int, user: User) -> ParcelRead:
+        parcel = self._get_or_404(parcel_id)
+        self._check_owner(parcel, user)
+        return to_parcel_read(parcel)
 
-    def create_parcel(self, data: ParcelCreate) -> ParcelRead:
-        parcel = self.repository.create(Parcel(**data.model_dump(), status="CREATED"))
-        # business rule: every new parcel gets a history line
+    def get_public_status(self, parcel_id: int) -> PublicParcelStatus:
+        parcel = self._get_or_404(parcel_id)
+        last = self.history.get_last(parcel_id)
+        return PublicParcelStatus(
+            status=parcel.status,
+            last_update=last.changed_at if last else parcel.created_at,
+            destination_city=parcel.destination_city,
+        )
+
+    def create_parcel(self, data: ParcelCreate, user: User) -> ParcelRead:
+        values = data.model_dump()
+        if user.role == CLIENT_EXPEDITEUR:
+            values["client_id"] = user.client_id
+        parcel = self.repository.create(Parcel(**values, status="CREATED"))
         self.history.add(parcel.id, parcel.status, "Parcel created")
         logger.info("Parcel %s created (city=%s)", parcel.id, parcel.destination_city)
         return to_parcel_read(parcel)
@@ -59,8 +84,9 @@ class ParcelService:
         logger.info("Parcel %s corrected", parcel_id)
         return to_parcel_read(parcel)
 
-    def change_status(self, parcel_id: int, data: ParcelStatusUpdate) -> ParcelRead:
+    def change_status(self, parcel_id: int, data: ParcelStatusUpdate, user: User) -> ParcelRead:
         parcel = self._get_or_404(parcel_id)
+        self._check_owner(parcel, user)
         if parcel.status == "DELIVERED":
             raise BusinessError("This parcel is already delivered")
         if parcel.status == data.status:
@@ -69,7 +95,6 @@ class ParcelService:
         old_status = parcel.status
         parcel.status = data.status
         parcel = self.repository.update(parcel)
-        # business rule: every status change gets a history line
         comment = data.comment or f"Status changed from {old_status} to {data.status}"
         self.history.add(parcel.id, parcel.status, comment)
         logger.info("Parcel %s status %s -> %s", parcel_id, old_status, data.status)
