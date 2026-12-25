@@ -1,11 +1,10 @@
 import logging
 
 from app.core.exceptions import NotFoundError
-from app.core.pagination import Page
 from app.couriers.mapper import to_courier_read
 from app.couriers.models import Courier
 from app.couriers.repository import CourierRepository
-from app.couriers.schemas import CourierCreate, CourierRead, CourierUpdate
+from app.couriers.schemas import CourierCreate, CourierPage, CourierRead, CourierUpdate
 
 logger = logging.getLogger(__name__)
 
@@ -20,9 +19,9 @@ class CourierService:
             raise NotFoundError("Courier", courier_id)
         return courier
 
-    def get_all_couriers(self, page: int, size: int, search: str | None, sort_by: str, order: str) -> Page[CourierRead]:
+    def get_all_couriers(self, page: int, size: int, search: str | None, sort_by: str, order: str) -> CourierPage:
         items, total = self.repository.get_all(page, size, search, sort_by, order)
-        return Page(items=[to_courier_read(i) for i in items], total=total, page=page, size=size)
+        return CourierPage(items=[to_courier_read(i) for i in items], total=total, page=page, size=size)
 
     def get_courier_by_id(self, courier_id: int) -> CourierRead:
         return to_courier_read(self._get_or_404(courier_id))
