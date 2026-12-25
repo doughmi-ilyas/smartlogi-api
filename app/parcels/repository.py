@@ -13,10 +13,20 @@ class ParcelRepository:
     def get_all(self, page: int, size: int, filters: dict, search: str | None, sort_by: str, order: str):
         query = self.db.query(Parcel)
 
-        # exact filters: status, priority, zone_id, courier_id, client_id, recipient_id
-        for field, value in filters.items():
-            if value is not None:
-                query = query.filter(getattr(Parcel, field) == value)
+        if filters["status"]:
+            query = query.filter(Parcel.status == filters["status"])
+        if filters["priority"]:
+            query = query.filter(Parcel.priority == filters["priority"])
+        if filters["destination_city"]:
+            query = query.filter(Parcel.destination_city == filters["destination_city"])
+        if filters["zone_id"]:
+            query = query.filter(Parcel.zone_id == filters["zone_id"])
+        if filters["courier_id"]:
+            query = query.filter(Parcel.courier_id == filters["courier_id"])
+        if filters["client_id"]:
+            query = query.filter(Parcel.client_id == filters["client_id"])
+        if filters["recipient_id"]:
+            query = query.filter(Parcel.recipient_id == filters["recipient_id"])
 
         if search:
             pattern = f"%{search}%"
