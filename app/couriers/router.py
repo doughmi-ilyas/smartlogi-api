@@ -2,15 +2,20 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, Query
 
-from app.core.pagination import Page
+from app.auth.models import GESTIONNAIRE
+from app.dependencies.auth import require_roles
 from app.dependencies.common import get_courier_service
-from app.couriers.schemas import CourierCreate, CourierRead, CourierUpdate
+from app.couriers.schemas import CourierCreate, CourierPage, CourierRead, CourierUpdate
 from app.couriers.service import CourierService
 
-router = APIRouter(prefix="/couriers", tags=["Couriers"])
+router = APIRouter(
+    prefix="/couriers",
+    tags=["Couriers"],
+    dependencies=[Depends(require_roles(GESTIONNAIRE))],
+)
 
 
-@router.get("/", response_model=Page[CourierRead])
+@router.get("/", response_model=CourierPage)
 def get_all_couriers(
     page: int = Query(1, ge=1),
     size: int = Query(10, ge=1, le=100),
