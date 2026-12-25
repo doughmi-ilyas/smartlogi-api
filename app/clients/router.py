@@ -2,15 +2,20 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, Query
 
-from app.core.pagination import Page
+from app.auth.models import GESTIONNAIRE
+from app.dependencies.auth import require_roles
 from app.dependencies.common import get_client_service
-from app.clients.schemas import ClientCreate, ClientRead, ClientUpdate
+from app.clients.schemas import ClientCreate, ClientPage, ClientRead, ClientUpdate
 from app.clients.service import ClientService
 
-router = APIRouter(prefix="/clients", tags=["Clients"])
+router = APIRouter(
+    prefix="/clients",
+    tags=["Clients"],
+    dependencies=[Depends(require_roles(GESTIONNAIRE))],
+)
 
 
-@router.get("/", response_model=Page[ClientRead])
+@router.get("/", response_model=ClientPage)
 def get_all_clients(
     page: int = Query(1, ge=1),
     size: int = Query(10, ge=1, le=100),
