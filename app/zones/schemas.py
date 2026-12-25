@@ -13,3 +13,10 @@ class ZoneUpdate(BaseModel):
 
 class ZoneRead(ZoneCreate):
     id: int
+
+
+class ZonePage(BaseModel):
+    items: list[ZoneRead]
+    total: int
+    page: int
+    size: int
