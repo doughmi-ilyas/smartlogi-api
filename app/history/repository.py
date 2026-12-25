@@ -20,3 +20,11 @@ class HistoryRepository:
         self.db.add(entry)
         self.db.commit()
         return entry
+
+    def get_last(self, parcel_id: int):
+        return (
+            self.db.query(DeliveryHistory)
+            .filter(DeliveryHistory.parcel_id == parcel_id)
+            .order_by(DeliveryHistory.changed_at.desc())
+            .first()
+        )
