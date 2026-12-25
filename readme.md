@@ -34,9 +34,31 @@ docker compose up -d            # PostgreSQL
 python -m venv .venv
 .venv/Scripts/pip install -r requirements.txt   # (Linux/Mac: .venv/bin/pip)
 .venv/Scripts/alembic upgrade head              # create the tables
+.venv/Scripts/python -m app.auth.create_manager admin@smartlogi.ma <password>   # first manager account
 .venv/Scripts/uvicorn app.main:app --reload
 ```
 Swagger: http://localhost:8000/docs
+
+## Authentication (JWT)
+- `POST /auth/register`: a sender creates an account (role `CLIENT_EXPEDITEUR` + client profile).
+- `POST /auth/login`: returns one short-lived access token (`sub`, `role`, `exp`).
+- `GET /auth/me`: the logged-in user.
+- `POST /auth/couriers`: the manager creates a login for an existing courier (role `LIVREUR`).
+- Managers (`GESTIONNAIRE`) are created with `python -m app.auth.create_manager`.
+
+Passwords are hashed with bcrypt. `JWT_SECRET_KEY`, `JWT_ALGORITHM` and
+`ACCESS_TOKEN_EXPIRE_MINUTES` come from `.env`. In Swagger, click **Authorize** and paste the token.
+
+Roles are checked in the routers with `Depends(require_roles(...))`, ownership in the services.
+No token or a bad/expired token: 401. Wrong role or not your parcel: 403.
+
+| Role | Can do |
+|---|---|
+| GESTIONNAIRE | Everything: CRUD, assignment, history, search, filters, courier accounts |
+| LIVREUR | See his assigned parcels and update their status |
+| CLIENT_EXPEDITEUR | Create delivery requests (and recipients), see his own parcels |
+| Recipient (no account) | `GET /public/colis/{id}/statut`: status, last update, destination city |
+| Everyone | `POST /chatbot/ask` |
 
 ## Main endpoints
 | Method | Path | Purpose |
@@ -59,8 +81,8 @@ Parcel list query parameters: `page`, `size`, `status`, `priority`, `city`, `zon
 Statuses: `CREATED -> COLLECTED -> IN_STOCK -> IN_TRANSIT -> DELIVERED`. Priorities: `LOW`, `NORMAL`, `HIGH`.
 
 ## Errors
-All errors return `{"error": "...", "detail": "..."}`: 404 not found, 400 business rule or invalid
-link, 422 validation, 503 chatbot unavailable.
+All errors return `{"error": "...", "detail": "..."}`: 401 not authenticated, 403 forbidden,
+404 not found, 400 business rule or invalid link, 422 validation, 503 chatbot unavailable.
 
 ## Chatbot
 Set `CHATBOT_API_KEY` in `.env`. The chatbot calls the model's REST API
