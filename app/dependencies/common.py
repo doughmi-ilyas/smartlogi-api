@@ -1,6 +1,8 @@
 from fastapi import Depends
 from sqlalchemy.orm import Session
 
+from app.auth.repository import UserRepository
+from app.auth.service import AuthService
 from app.clients.repository import ClientRepository
 from app.clients.service import ClientService
 from app.core.database import get_db
@@ -33,3 +35,7 @@ def get_courier_service(db: Session = Depends(get_db)):
 
 def get_zone_service(db: Session = Depends(get_db)):
     return ZoneService(ZoneRepository(db))
+
+
+def get_auth_service(db: Session = Depends(get_db)):
+    return AuthService(UserRepository(db), ClientRepository(db), CourierRepository(db))
