@@ -1,11 +1,10 @@
 import logging
 
 from app.core.exceptions import NotFoundError
-from app.core.pagination import Page
 from app.clients.mapper import to_client_read
 from app.clients.models import Client
 from app.clients.repository import ClientRepository
-from app.clients.schemas import ClientCreate, ClientRead, ClientUpdate
+from app.clients.schemas import ClientCreate, ClientPage, ClientRead, ClientUpdate
 
 logger = logging.getLogger(__name__)
 
@@ -20,9 +19,9 @@ class ClientService:
             raise NotFoundError("Client", client_id)
         return client
 
-    def get_all_clients(self, page: int, size: int, search: str | None, sort_by: str, order: str) -> Page[ClientRead]:
+    def get_all_clients(self, page: int, size: int, search: str | None, sort_by: str, order: str) -> ClientPage:
         items, total = self.repository.get_all(page, size, search, sort_by, order)
-        return Page(items=[to_client_read(i) for i in items], total=total, page=page, size=size)
+        return ClientPage(items=[to_client_read(i) for i in items], total=total, page=page, size=size)
 
     def get_client_by_id(self, client_id: int) -> ClientRead:
         return to_client_read(self._get_or_404(client_id))
