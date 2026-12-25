@@ -19,3 +19,10 @@ class CourierUpdate(BaseModel):
 
 class CourierRead(CourierCreate):
     id: int
+
+
+class CourierPage(BaseModel):
+    items: list[CourierRead]
+    total: int
+    page: int
+    size: int
