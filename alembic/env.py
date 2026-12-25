@@ -22,6 +22,7 @@ from app.core.config import settings
 from app.core.database import Base, database_url
 
 # import every model so Alembic sees all the tables
+from app.auth import models as auth_models  # noqa: F401,E402
 from app.clients import models as client_models  # noqa: F401,E402
 from app.couriers import models as courier_models  # noqa: F401,E402
 from app.history import models as history_models  # noqa: F401,E402
