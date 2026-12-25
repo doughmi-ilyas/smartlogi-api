@@ -19,3 +19,10 @@ class ClientUpdate(BaseModel):
 
 class ClientRead(ClientCreate):
     id: int
+
+
+class ClientPage(BaseModel):
+    items: list[ClientRead]
+    total: int
+    page: int
+    size: int
